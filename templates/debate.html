@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 토론 - {{ topic }}</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+    <style>
+      body {
+        background-color: #f8f9fa;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      .debate-header {
+        background: #ffcc00;
+        color: #000000;
+        padding: 30px 0;
+      }
+
+      .comment-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 15px 0;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        border-left: 4px solid #007bff;
+        animation: slideIn 0.5s ease-out;
+      }
+
+      .comment-card.reply {
+        margin-left: 40px;
+        border-left-color: #28a745;
+      }
+
+      .comment-card.strategic {
+        border-left-color: #dc3545;
+      }
+
+      .agent-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 10px;
+        text-align: center;
+        line-height: 40px;
+        font-weight: bold;
+        color: #000000;
+        font-size: 14px;
+      }
+
+      .analyst {
+        background: #28a745;
+      }
+
+      .strategist {
+        background: #ffcc00;
+      }
+
+      .quant {
+        background: #dc3545;
+      }
+
+      .comment-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .comment-author {
+        font-weight: bold;
+        color: #333;
+      }
+
+      .comment-action {
+        background: #e9ecef;
+        padding: 4px 8px;
+        border-radius: 15px;
+        font-size: 12px;
+        margin-left: 10px;
+      }
+
+      .comment-content {
+        color: #555;
+        line-height: 1.6;
+      }
+
+      .comment-timestamp {
+        color: #999;
+        font-size: 12px;
+        margin-top: 10px;
+      }
+
+      .evaluations {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #eee;
+      }
+
+      .evaluation-tag {
+        background: #f8f9fa;
+        padding: 2px 6px;
+        border-radius: 10px;
+        font-size: 11px;
+        margin-right: 5px;
+        color: #666;
+      }
+
+      .moderation-card {
+        background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        color: #000000;
+        border-radius: 10px;
+        padding: 15px;
+        margin: 15px 0;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        animation: slideIn 0.5s ease-out;
+      }
+
+      .moderation-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .moderation-icon {
+        font-size: 20px;
+        margin-right: 10px;
+      }
+
+      .moderation-type {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 4px 8px;
+        border-radius: 15px;
+        font-size: 12px;
+        margin-left: 10px;
+      }
+
+      .moderation-content {
+        color: #000000;
+        line-height: 1.6;
+      }
+
+      .moderation-targets {
+        margin-top: 10px;
+        font-size: 12px;
+        opacity: 0.9;
+      }
+
+      .debate-stats {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        margin: 15px 0;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .stats-item {
+        display: flex;
+        justify-content: space-between;
+        margin: 5px 0;
+      }
+
+      .download-section {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 15px 0;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .download-btn {
+        background: #ffcc00;
+        color: #000000;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 25px;
+        margin: 5px;
+        transition: all 0.3s ease;
+      }
+
+      .download-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      }
+
+      .settings-section {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 15px 0;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .prompt-editor {
+        width: 100%;
+        min-height: 100px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        padding: 10px;
+        font-family: monospace;
+        resize: vertical;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(20px);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .loading {
+        text-align: center;
+        padding: 20px;
+        color: #666;
+      }
+
+      .debate-ended {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        color: #000000;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+        margin: 20px 0;
+      }
+
+      .typing-indicator {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        margin: 15px 0;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        display: none;
+      }
+
+      .typing-dots {
+        display: inline-block;
+      }
+
+      .typing-dots span {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ffcc00;
+        margin: 0 2px;
+        animation: typing 1.4s infinite ease-in-out;
+      }
+
+      .typing-dots span:nth-child(1) {
+        animation-delay: -0.32s;
+      }
+
+      .typing-dots span:nth-child(2) {
+        animation-delay: -0.16s;
+      }
+
+      @keyframes typing {
+        0%,
+        80%,
+        100% {
+          transform: scale(0);
+        }
+
+        40% {
+          transform: scale(1);
+        }
+      }
+
+      .final-report {
+        background: #ffcc00;
+        color: #000000;
+        border-radius: 10px;
+        padding: 20px;
+        margin: 20px 0;
+        display: none;
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- 네비게이션 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+      <div class="container">
+        <a class="navbar-brand" href="/">
+          <i class="fas fa-comments"></i> AI 토론 플랫폼
+        </a>
+        <span class="navbar-text">
+          <i class="fas fa-robot"></i> 실시간 토론
+        </span>
+      </div>
+    </nav>
+
+    <!-- 토론 헤더 -->
+    <div class="debate-header">
+      <div class="container">
+        <h1><i class="fas fa-lightbulb"></i> {{ topic }}</h1>
+        <p class="mb-0">AI 에이전트들이 실시간으로 토론하고 있습니다</p>
+      </div>
+    </div>
+
+    <!-- 토론 컨테이너 -->
+    <div class="container mt-4">
+      <!-- 토론 상태 -->
+      <div class="debate-status">
+        <div class="row align-items-center">
+          <div class="col-md-6">
+            <span class="status-indicator status-running"></span>
+            <strong>토론 진행 중</strong>
+            <span class="text-muted ms-2">실시간 업데이트</span>
+          </div>
+          <div class="col-md-6 text-end">
+            <span class="badge bg-primary me-2">
+              <i class="fas fa-user"></i> Analyst
+            </span>
+            <span class="badge bg-info me-2">
+              <i class="fas fa-user"></i> Strategist
+            </span>
+            <span class="badge bg-success">
+              <i class="fas fa-user"></i> Quant
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 토론 통계 -->
+      <div class="debate-stats">
+        <h5><i class="fas fa-chart-bar"></i> 토론 통계</h5>
+        <div class="stats-item">
+          <span>총 댓글 수:</span>
+          <span id="totalComments">0</span>
+        </div>
+        <div class="stats-item">
+          <span>답글 수:</span>
+          <span id="replyCount">0</span>
+        </div>
+        <div class="stats-item">
+          <span>중재 개입:</span>
+          <span id="moderationCount">0</span>
+        </div>
+        <div class="stats-item">
+          <span>평가 태그:</span>
+          <span id="evaluationCount">0</span>
+        </div>
+      </div>
+
+      <!-- 다운로드 섹션 -->
+      <div class="download-section">
+        <h5><i class="fas fa-download"></i> 결과 다운로드</h5>
+        <button class="download-btn" onclick="downloadReport()">
+          <i class="fas fa-file-alt"></i> 최종 보고서 다운로드
+        </button>
+        <button class="download-btn" onclick="downloadCSV()">
+          <i class="fas fa-file-csv"></i> CSV 데이터 다운로드
+        </button>
+        <button class="download-btn" onclick="downloadJSON()">
+          <i class="fas fa-file-code"></i> JSON 데이터 다운로드
+        </button>
+      </div>
+
+      <!-- 설정 섹션 -->
+      <div class="settings-section">
+        <h5><i class="fas fa-cog"></i> 에이전트 설정</h5>
+        <div class="row">
+          <div class="col-md-4">
+            <label for="analystPrompt">Analyst 프롬프트:</label>
+            <textarea id="analystPrompt" class="prompt-editor" rows="4">
+당신은 증권 분석가입니다. 기업 분석과 투자 의견을 제공하세요.</textarea
+            >
+          </div>
+          <div class="col-md-4">
+            <label for="strategistPrompt">Strategist 프롬프트:</label>
+            <textarea id="strategistPrompt" class="prompt-editor" rows="4">
+당신은 전략 분석가입니다. 시장 전략과 거시경제 분석을 제공하세요.</textarea
+            >
+          </div>
+          <div class="col-md-4">
+            <label for="quantPrompt">Quant 프롬프트:</label>
+            <textarea id="quantPrompt" class="prompt-editor" rows="4">
+당신은 퀀트 분석가입니다. 데이터 기반 정량적 분석을 제공하세요.</textarea
+            >
+          </div>
+        </div>
+        <button class="download-btn mt-3" onclick="updatePrompts()">
+          <i class="fas fa-save"></i> 프롬프트 업데이트
+        </button>
+      </div>
+
+      <!-- 댓글 컨테이너 -->
+      <div id="commentsContainer">
+        <!-- 댓글들이 여기에 동적으로 추가됩니다 -->
+      </div>
+
+      <!-- 타이핑 인디케이터 -->
+      <div id="typingIndicator" class="typing-indicator">
+        <div class="comment-header">
+          <div class="agent-avatar analyst">A</div>
+          <div>
+            <span class="comment-author">AI 에이전트</span>
+            <span class="comment-action">생각 중...</span>
+          </div>
+        </div>
+        <div class="typing-dots">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+
+      <!-- 최종 보고서 -->
+      <div id="finalReport" class="final-report">
+        <h3><i class="fas fa-file-alt"></i> 최종 보고서</h3>
+        <div id="finalReportContent"></div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const debateId = "{{ debate_id }}";
+      const socket = io({
+        transports: ["polling", "websocket"],
+        upgrade: true,
+        rememberUpgrade: true,
+        timeout: 20000,
+        forceNew: true,
+      });
+
+      console.log("🔗 Socket.IO 연결 시작...");
+      console.log("📋 토론 ID:", debateId);
+
+      // 토론방 입장
+      socket.emit("join_debate", { debate_id: debateId });
+      console.log("👥 토론방 입장:", debateId);
+
+      // 기존 댓글 로드
+      loadExistingComments();
+
+      // 실시간 이벤트 리스너
+      socket.on("connect", function () {
+        console.log("✅ Socket.IO 연결 성공");
+      });
+
+      socket.on("disconnect", function () {
+        console.log("❌ Socket.IO 연결 해제");
+      });
+
+      socket.on("new_comment", function (data) {
+        console.log("📨 새 댓글 이벤트 수신:", data);
+        console.log("🔍 현재 토론 ID:", debateId);
+        console.log("🔍 이벤트 토론 ID:", data.debate_id);
+
+        if (data.debate_id === debateId) {
+          console.log("✅ 댓글 추가:", data.comment.author_id);
+          addComment(data.comment);
+          hideTypingIndicator();
+        } else {
+          console.log("❌ 다른 토론의 댓글:", data.debate_id);
+        }
+      });
+
+      socket.on("no_action", function (data) {
+        console.log("📨 NO_ACTION 이벤트 수신:", data);
+        if (data.debate_id === debateId) {
+          console.log("😴 NO_ACTION 표시:", data.agent_id);
+          showNoAction(data.agent_id, data.count);
+        }
+      });
+
+      socket.on("new_evaluation", function (data) {
+        console.log("📨 새 평가 이벤트 수신:", data);
+        if (data.debate_id === debateId) {
+          console.log("📊 평가 추가:", data.evaluator_id, data.evaluation_tag);
+          addEvaluation(
+            data.comment_id,
+            data.evaluator_id,
+            data.evaluation_tag
+          );
+          updateStats();
+        }
+      });
+
+      socket.on("moderation_intervention", function (data) {
+        console.log("📨 중재 개입 이벤트 수신:", data);
+        if (data.debate_id === debateId) {
+          console.log("🎯 중재 개입:", data.intervention_type);
+          addModeration(data.intervention);
+          updateStats();
+        }
+      });
+
+      socket.on("debate_ended", function (data) {
+        console.log("📨 토론 종료 이벤트 수신:", data);
+        if (data.debate_id === debateId) {
+          console.log("🏁 토론 종료");
+          endDebate(data.final_report, data.statistics);
+        }
+      });
+
+      function loadExistingComments() {
+        console.log("📥 기존 댓글 로드 중...");
+        fetch(`/api/debate/${debateId}/comments`)
+          .then((response) => response.json())
+          .then((data) => {
+            console.log("📋 기존 댓글 데이터:", data);
+            if (data.comments) {
+              data.comments.forEach((comment) => {
+                console.log("📝 기존 댓글 추가:", comment.author_id);
+                addComment(comment);
+              });
+            }
+            updateStats();
+          })
+          .catch((error) => console.error("❌ 댓글 로드 오류:", error));
+      }
+
+      function addComment(comment) {
+        console.log("➕ 댓글 추가:", comment.author_id, comment.action_tag);
+        console.log("📎 parent_id:", comment.parent_id);
+        console.log("🔗 isReply:", comment.parent_id !== null);
+
+        const container = document.getElementById("commentsContainer");
+        const commentDiv = document.createElement("div");
+
+        const isReply = comment.parent_id !== null;
+        const isStrategic =
+          comment.action_tag && comment.action_tag.includes("새 댓글");
+
+        let className = "comment-card";
+        if (isReply) {
+          className += " reply";
+          console.log(
+            "📎 답글 스타일 적용:",
+            comment.author_id,
+            "→",
+            comment.parent_id
+          );
+        }
+        if (isStrategic) className += " strategic";
+
+        const agentClass = comment.author_id.toLowerCase();
+
+        commentDiv.className = className;
+        commentDiv.innerHTML = `
+                <div class="comment-header">
+                    <div class="agent-avatar ${agentClass}">${comment.author_id.charAt(
+          0
+        )}</div>
+                    <div>
+                        <span class="comment-author">${comment.author_id}</span>
+                        <span class="comment-action">${
+                          comment.action_tag || "[주장]"
+                        }</span>
+                        ${
+                          isReply
+                            ? '<span class="badge bg-secondary ms-2">답글</span>'
+                            : ""
+                        }
+                    </div>
+                </div>
+                <div class="comment-content">${comment.content}</div>
+                <div class="comment-timestamp">
+                    <i class="fas fa-clock"></i> ${formatTimestamp(
+                      comment.timestamp
+                    )}
+                    ${
+                      isReply
+                        ? `<br><small class="text-muted">답글 대상: ${comment.parent_id}</small>`
+                        : ""
+                    }
+                </div>
+                <div class="evaluations" id="evaluations-${comment.comment_id}">
+                    ${renderEvaluations(comment.evaluation_tags || {})}
+                </div>
+            `;
+
+        container.appendChild(commentDiv);
+        commentDiv.scrollIntoView({ behavior: "smooth" });
+        updateStats();
+      }
+
+      function addEvaluation(commentId, evaluator, evaluation) {
+        console.log("📊 평가 추가:", commentId, evaluator, evaluation);
+        const evaluationsDiv = document.getElementById(
+          `evaluations-${commentId}`
+        );
+        if (evaluationsDiv) {
+          const evaluationSpan = document.createElement("span");
+          evaluationSpan.className = "evaluation-tag";
+          evaluationSpan.textContent = `${evaluator}: ${evaluation}`;
+          evaluationsDiv.appendChild(evaluationSpan);
+        } else {
+          console.log("❌ 평가를 추가할 댓글을 찾을 수 없음:", commentId);
+        }
+      }
+
+      function renderEvaluations(evaluations) {
+        if (!evaluations || Object.keys(evaluations).length === 0) {
+          return "";
+        }
+
+        return Object.entries(evaluations)
+          .map(
+            ([evaluator, evaluation]) =>
+              `<span class="evaluation-tag">${evaluator}: ${evaluation}</span>`
+          )
+          .join("");
+      }
+
+      function showNoAction(agentId, count) {
+        console.log("😴 NO_ACTION 표시:", agentId, count);
+        const container = document.getElementById("commentsContainer");
+        const noActionDiv = document.createElement("div");
+        noActionDiv.className = "comment-card";
+        noActionDiv.innerHTML = `
+                <div class="text-muted text-center">
+                    <i class="fas fa-user-slash"></i> ${agentId}가 반응하지 않음 (${count}/3)
+                </div>
+            `;
+        container.appendChild(noActionDiv);
+      }
+
+      function showTypingIndicator() {
+        console.log("⌨️ 타이핑 인디케이터 표시");
+        document.getElementById("typingIndicator").style.display = "block";
+      }
+
+      function hideTypingIndicator() {
+        console.log("⌨️ 타이핑 인디케이터 숨김");
+        document.getElementById("typingIndicator").style.display = "none";
+      }
+
+      function addModeration(intervention) {
+        console.log("🎯 중재 개입 추가:", intervention.type);
+        const container = document.getElementById("commentsContainer");
+        const moderationDiv = document.createElement("div");
+
+        const typeIcon = getModerationIcon(intervention.type);
+        const typeText = getModerationTypeText(intervention.type);
+
+        moderationDiv.className = "moderation-card";
+        moderationDiv.innerHTML = `
+                <div class="moderation-header">
+                    <div class="moderation-icon">${typeIcon}</div>
+                    <div>
+                        <span class="comment-author">중재자</span>
+                        <span class="moderation-type">${typeText}</span>
+                    </div>
+                </div>
+                <div class="moderation-content">${intervention.message}</div>
+                ${
+                  intervention.target_agents
+                    ? `<div class="moderation-targets">대상: ${intervention.target_agents.join(
+                        ", "
+                      )}</div>`
+                    : ""
+                }
+            `;
+
+        container.appendChild(moderationDiv);
+        moderationDiv.scrollIntoView({ behavior: "smooth" });
+      }
+
+      function getModerationIcon(type) {
+        const icons = {
+          IMMEDIATE: "🚨",
+          QUICK: "⚡",
+          REGULAR: "🔄",
+        };
+        return icons[type] || "🎯";
+      }
+
+      function getModerationTypeText(type) {
+        const texts = {
+          IMMEDIATE: "즉시 개입",
+          QUICK: "빠른 개입",
+          REGULAR: "정기 개입",
+        };
+        return texts[type] || "중재";
+      }
+
+      function updateStats() {
+        const comments = document.querySelectorAll(".comment-card");
+        const replies = document.querySelectorAll(".comment-card.reply");
+        const moderations = document.querySelectorAll(".moderation-card");
+        const evaluations = document.querySelectorAll(".evaluation-tag");
+
+        document.getElementById("totalComments").textContent = comments.length;
+        document.getElementById("replyCount").textContent = replies.length;
+        document.getElementById("moderationCount").textContent =
+          moderations.length;
+        document.getElementById("evaluationCount").textContent =
+          evaluations.length;
+      }
+
+      function downloadReport() {
+        console.log("📄 최종 보고서 다운로드");
+        window.open(`/api/report/${debateId}`, "_blank");
+      }
+
+      function downloadCSV() {
+        console.log("📊 CSV 다운로드");
+        window.open(`/api/csv/${debateId}`, "_blank");
+      }
+
+      function downloadJSON() {
+        console.log("📋 JSON 다운로드");
+        window.open(`/api/json/${debateId}`, "_blank");
+      }
+
+      function updatePrompts() {
+        console.log("⚙️ 프롬프트 업데이트");
+        const prompts = {
+          analyst: document.getElementById("analystPrompt").value,
+          strategist: document.getElementById("strategistPrompt").value,
+          quant: document.getElementById("quantPrompt").value,
+        };
+
+        fetch("/api/update_prompts", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ debate_id: debateId, prompts: prompts }),
+        })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              alert("프롬프트가 성공적으로 업데이트되었습니다!");
+            } else {
+              alert("프롬프트 업데이트에 실패했습니다.");
+            }
+          })
+          .catch((error) => {
+            console.error("❌ 프롬프트 업데이트 오류:", error);
+            alert("프롬프트 업데이트 중 오류가 발생했습니다.");
+          });
+      }
+
+      function endDebate(finalReport, statistics) {
+        console.log("🏁 토론 종료 처리");
+        // 상태 업데이트
+        const statusIndicator = document.querySelector(".status-indicator");
+        statusIndicator.className = "status-indicator status-ended";
+
+        const statusText = document.querySelector(".debate-status strong");
+        statusText.textContent = "토론 종료";
+
+        // 최종 보고서 표시
+        const finalReportDiv = document.getElementById("finalReport");
+        const finalReportContent =
+          document.getElementById("finalReportContent");
+
+        finalReportContent.innerHTML = `
+                <div class="mb-3">
+                    <strong>토론 통계:</strong><br>
+                    총 댓글: ${statistics.total_comments || 0}개<br>
+                    참여 에이전트: ${statistics.unique_authors || 0}명
+                </div>
+                <div>
+                    <strong>최종 보고서:</strong><br>
+                    <pre style="white-space: pre-wrap; color: white;">${finalReport}</pre>
+                </div>
+            `;
+
+        finalReportDiv.style.display = "block";
+        finalReportDiv.scrollIntoView({ behavior: "smooth" });
+      }
+
+      function formatTimestamp(timestamp) {
+        const date = new Date(timestamp);
+        return date.toLocaleString("ko-KR");
+      }
+
+      // 주기적으로 타이핑 인디케이터 표시 (시뮬레이션)
+      setInterval(() => {
+        if (Math.random() < 0.3) {
+          // 30% 확률로 타이핑 표시
+          showTypingIndicator();
+          setTimeout(hideTypingIndicator, 2000);
+        }
+      }, 5000);
+
+      consolg("이지 초기화 완료");
+    </script>
+  </body>
+</html>

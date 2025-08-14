@@ -1,0 +1,19 @@
+# 핵심 의존성
+tinydb>=4.8.0
+requests>=2.31.0
+pyyaml>=6.0
+python-dotenv>=1.0.0
+
+# LLM 클라이언트
+openai>=1.0.0
+
+# 웹 애플리케이션
+flask>=2.0.0
+flask-socketio>=5.0.0
+flask-cors>=4.0.0
+
+# 선택적 의존성 (API 키가 있을 때만 사용)
+# google-generativeai>=0.3.0  # Gemini용
+# anthropic>=0.7.0  # Claude용 
+
+eventlet
